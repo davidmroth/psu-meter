@@ -2,15 +2,29 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f6fb">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220">
+  <meta name="description" content="Live GPU-rail power from the Corsair HX1200i, with energy, cost and price history.">
   <title>{{ title }}</title>
   <link rel="stylesheet" href="{{ energy_css_url }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='psu-meter.css') }}">
 </head>
 <body>
-  <h1>{{ title }}</h1>
-  <div data-energy-dashboard='{{ energy_widget_config | tojson }}'>
-    <section class="energy-widget" data-energy-widget="tiles"></section>
-    <section class="energy-widget" data-energy-widget="graph"></section>
-    <section class="energy-widget" data-energy-widget="settings"></section>
+  <div class="meter-page">
+    <header class="meter-page__head">
+      <h1 class="meter-page__title">{{ title }}</h1>
+      <p class="meter-page__subtitle">GPU rail output power, live, with energy and cost history.</p>
+    </header>
+    <noscript>
+      <p class="meter-page__noscript">This page assembles its readings in the browser. Enable JavaScript to see the meter.</p>
+    </noscript>
+    <main class="meter-page__dashboard" data-energy-dashboard='{{ energy_widget_config | tojson }}'>
+      <section class="energy-widget" data-energy-widget="tiles"></section>
+      <section class="energy-widget" data-energy-widget="graph"></section>
+      <section class="energy-widget" data-energy-widget="settings"></section>
+    </main>
   </div>
   <script src="{{ chart_js_url }}"></script>
   <script type="module" src="{{ energy_page_js_url }}"></script>

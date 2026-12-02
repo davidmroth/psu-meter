@@ -17,7 +17,8 @@ def create_app(poller: ReadingPoller, parse_mode: ParseMode, energy: EnergyServi
     app = Flask(
         __name__,
         template_folder=str(PACKAGE_DIR / "templates"),
-        static_folder=None,
+        static_folder=str(PACKAGE_DIR / "static"),
+        static_url_path="/static",
     )
     app.register_blueprint(create_energy_blueprint(energy))
 

@@ -1,0 +1,173 @@
+/* ==========================================================================
+   PSU meter page shell — layout, type and theme for one meter page.
+
+   The energy widgets themselves are styled by the shared energy-cost sheet;
+   this file owns the page they sit on (page width, header, spacing, safe
+   areas) and the light/dark token values the shared sheet reads.
+   ========================================================================== */
+
+:root {
+  color-scheme: light dark;
+
+  --page-bg: #f4f6fb;
+  --page-fg: #0f172a;
+  --page-muted: #475569;
+  --page-gutter: clamp(12px, 4vw, 32px);
+  --page-max: 68rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page-bg: #0b1220;
+    --page-fg: #e8eef8;
+    --page-muted: #aebfd6;
+
+    /* Shared widget tokens, dark. The sheet's own defaults are light, so the
+       chart colours follow these and never need a second source of truth. */
+    --energy-surface: #131f31;
+    --energy-surface-elevated: #1c2a3f;
+    --energy-surface-interactive: #263650;
+    --energy-surface-input: #0f1a2a;
+    --energy-border: #2b3a52;
+    --energy-border-strong: #3d4f6c;
+    --energy-divider: rgba(226, 232, 240, 0.16);
+    --energy-shadow: 0 1px 2px rgba(2, 6, 23, 0.5), 0 6px 18px rgba(2, 6, 23, 0.35);
+
+    --energy-text: #e8eef8;
+    --energy-text-secondary: #aebfd6;
+    --energy-text-muted: #9db0ca;
+
+    --energy-accent: #2563eb;
+    --energy-accent-hover: #3b82f6;
+    --energy-accent-soft: #172a4d;
+    --energy-accent-text: #ffffff;
+    --energy-accent-fg: #93c5fd;
+
+    --energy-cost-text: #5eead4;
+    --energy-note-bg: #3b2f14;
+    --energy-note-text: #fcd34d;
+
+    --energy-success-bg: #14301e;
+    --energy-success-text: #86efac;
+    --energy-error-bg: #3a1a1d;
+    --energy-error-border: #ef4444;
+    --energy-error-text: #fca5a5;
+
+    --energy-status-active-bg: #14301e;
+    --energy-status-active-text: #86efac;
+    --energy-status-upcoming-bg: #1b2a4a;
+    --energy-status-upcoming-text: #bfdbfe;
+    --energy-status-earlier-bg: #253247;
+    --energy-status-earlier-text: #c3cfe0;
+
+    --energy-chart-line: #60a5fa;
+    --energy-chart-estimated: rgba(96, 165, 250, 0.4);
+    --energy-chart-band: rgba(96, 165, 250, 0.16);
+    --energy-chart-average: #fb923c;
+    --energy-chart-peak: #f87171;
+    --energy-chart-grid: rgba(226, 232, 240, 0.14);
+    --energy-chart-text: #aebfd6;
+    --energy-chart-tooltip-bg: #0b1220;
+    --energy-chart-tooltip-text: #e8eef8;
+    --energy-chart-tooltip-border: rgba(148, 163, 184, 0.4);
+  }
+}
+
+html {
+  /* Keep the author's sizes on a phone in landscape instead of iOS inflating them. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  padding:
+    calc(var(--page-gutter) + env(safe-area-inset-top))
+    calc(var(--page-gutter) + env(safe-area-inset-right))
+    calc(var(--page-gutter) + env(safe-area-inset-bottom))
+    calc(var(--page-gutter) + env(safe-area-inset-left));
+  background: var(--page-bg);
+  color: var(--page-fg);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.5;
+}
+
+.meter-page {
+  display: grid;
+  gap: clamp(14px, 2.5vw, 20px);
+  width: 100%;
+  max-width: var(--page-max);
+  margin: 0 auto;
+}
+
+.meter-page__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 20px;
+}
+
+.meter-page__title {
+  margin: 0;
+  font-size: clamp(1.3rem, 4.6vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.meter-page__subtitle {
+  margin: 0;
+  color: var(--page-muted);
+  font-size: 0.9375rem;
+}
+
+.meter-page__noscript {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--energy-note-bg, #fef3c7);
+  color: var(--energy-note-text, #92400e);
+  font-weight: 500;
+}
+
+/* The dashboard container is the page's main content: it spaces the widgets
+   and owns their width, so the shared sheet stops adding its own margins. */
+.meter-page__dashboard {
+  display: grid;
+  gap: clamp(12px, 2.5vw, 18px);
+  min-width: 0;
+}
+
+.meter-page__dashboard > .energy-widget {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+/* No 300 ms tap delay, and one visible focus style for anything the widgets
+   leave uncovered. */
+button,
+input,
+label,
+a {
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 2px solid var(--energy-accent-fg, #1d4ed8);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  /* On a phone the question is "what is the GPU drawing right now", so the live
+     graph leads and the energy totals follow it. Markup order is untouched. */
+  .meter-page__dashboard > [data-energy-widget="graph"] {
+    order: -1;
+  }
+
+  .meter-page__subtitle {
+    /* One line, so the graph starts higher. */
+    font-size: 0.875rem;
+  }
+}
