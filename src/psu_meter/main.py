@@ -11,7 +11,7 @@ from typing import Sequence
 
 from psu_meter.config import PsuMeterConfig
 from psu_meter.energy import build_energy_service, energy_listener
-from psu_meter.hidapi_port import hidapi_opener
+from psu_meter.hidapi_port import hidapi_identifier, hidapi_opener
 from psu_meter.logging_setup import configure_logging
 from psu_meter.poller import ReadingPoller, SampleListener
 from psu_meter.reader import PsuReader
@@ -53,12 +53,13 @@ def build_poller(config: PsuMeterConfig, listeners: Sequence[SampleListener] = (
 def main() -> None:
     config = PsuMeterConfig.from_env(os.environ)
     configure_logging(config.log_level, config.log_dir)
-    logger.info("=== Corsair PSU Power Meter starting (parse mode %s) ===", config.parse_mode.value)
+    logger.info("=== PSU Monitor starting (parse mode %s) ===", config.parse_mode.value)
     energy = build_energy_service(os.environ, time.time)
     poller = build_poller(config, listeners=[energy_listener(energy, config.efficiency)])
     energy.start_background_jobs()
     threading.Thread(target=poller.run_forever, name="psu-poller", daemon=True).start()
-    app = create_app(poller, config.parse_mode, energy)
+    identify_device = hidapi_identifier(config.vendor_id, config.product_id)
+    app = create_app(poller, config.parse_mode, energy, identify_device=identify_device)
     logger.info("PSU meter listening on 0.0.0.0:%s", config.port)
     app.run(host="0.0.0.0", port=config.port, threaded=True)
 

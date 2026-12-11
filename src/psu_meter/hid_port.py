@@ -3,6 +3,8 @@ from __future__ import annotations
 from contextlib import contextmanager
 from typing import Callable, Iterator, Protocol, Sequence
 
+from psu_meter.domain import DeviceIdentity
+
 REPORT_LENGTH = 64
 
 
@@ -20,6 +22,7 @@ class HidPort(Protocol):
 
 
 PortOpener = Callable[[], HidPort]
+DeviceIdentifier = Callable[[], DeviceIdentity | None]
 
 
 @contextmanager

@@ -6,14 +6,23 @@ from flask import Flask, jsonify, render_template
 
 from energy_cost.service import EnergyService
 from energy_cost.web import create_energy_blueprint
+from psu_meter.domain import DeviceIdentity, NO_DEVICE_LABEL
+from psu_meter.hid_port import DeviceIdentifier
 from psu_meter.pmbus import ParseMode
 from psu_meter.poller import ReadingPoller, Sample
 
-APPLICATION_TITLE = "Corsair HX1200i Power Meter"
+APPLICATION_TITLE = "PSU Monitor"
+STATUS_ONLINE = "Online"
+STATUS_UNAVAILABLE = "Unavailable"
 PACKAGE_DIR = Path(__file__).parent
 
 
-def create_app(poller: ReadingPoller, parse_mode: ParseMode, energy: EnergyService) -> Flask:
+def create_app(
+    poller: ReadingPoller,
+    parse_mode: ParseMode,
+    energy: EnergyService,
+    identify_device: DeviceIdentifier | None = None,
+) -> Flask:
     app = Flask(
         __name__,
         template_folder=str(PACKAGE_DIR / "templates"),
@@ -28,7 +37,17 @@ def create_app(poller: ReadingPoller, parse_mode: ParseMode, energy: EnergyServi
 
     @app.get("/")
     def home():
-        return render_template("index.html", title=APPLICATION_TITLE)
+        latest = poller.latest()
+        device_name = resolve_device_name(latest, identify_device)
+        status = connection_status(latest)
+        return render_template(
+            "index.html",
+            title=APPLICATION_TITLE,
+            device_name=device_name,
+            status=status,
+            status_online=status == STATUS_ONLINE,
+            watts_text=format_watts(latest),
+        )
 
     @app.get("/data")
     def data():
@@ -42,6 +61,36 @@ def create_app(poller: ReadingPoller, parse_mode: ParseMode, energy: EnergyServi
     return app
 
 
+def resolve_device_name(
+    latest: Sample | None,
+    identify_device: DeviceIdentifier | None,
+) -> str:
+    """Resolve the exact detected PSU hardware label for the page subheader."""
+    if identify_device is not None:
+        detected = identify_device()
+        if detected is not None:
+            return detected.display_name()
+    source = latest.reading.source if latest and latest.reading else None
+    from_source = DeviceIdentity.from_source_label(source)
+    if from_source is not None:
+        return from_source.display_name()
+    return NO_DEVICE_LABEL
+
+
+def format_watts(latest: Sample | None) -> str:
+    """Plain watt figure for the Now tile, or a placeholder when there is no reading."""
+    if latest is None or latest.watts is None:
+        return "--"
+    return str(latest.watts)
+
+
+def connection_status(latest: Sample | None) -> str:
+    """Online only when the latest poll returned a watt reading."""
+    if latest is None or latest.error or latest.watts is None:
+        return STATUS_UNAVAILABLE
+    return STATUS_ONLINE
+
+
 def serialize_history(samples: list[Sample], latest: Sample | None, parse_mode: ParseMode) -> dict[str, object]:
     return {
         "current": latest.watts if latest else None,
@@ -51,6 +100,7 @@ def serialize_history(samples: list[Sample], latest: Sample | None, parse_mode: 
         "last_raw": _raw_list(latest),
         "last_source": latest.reading.source if latest and latest.reading else None,
         "parse_mode": parse_mode.value,
+        "status": connection_status(latest),
     }
 
 

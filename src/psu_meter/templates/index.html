@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f6fb">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220">
-  <meta name="description" content="Live GPU-rail power from the Corsair HX1200i, with energy, cost and price history.">
+  <meta name="description" content="Live PSU output power, with energy, cost and price history.">
   <title>{{ title }}</title>
   <link rel="stylesheet" href="{{ energy_css_url }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='psu-meter.css') }}">
@@ -14,12 +14,25 @@
 <body>
   <div class="meter-page">
     <header class="meter-page__head">
-      <h1 class="meter-page__title">{{ title }}</h1>
-      <p class="meter-page__subtitle">GPU rail output power, live, with energy and cost history.</p>
+      <div class="meter-page__identity">
+        <h1 class="meter-page__title">{{ title }}</h1>
+        <p class="meter-page__device" data-testid="device-subheader">Detected device: <strong data-testid="device-name">{{ device_name }}</strong></p>
+        <p class="meter-page__subtitle">GPU rail output power</p>
+      </div>
+      <p id="status" class="status-badge{% if status_online %} status-online{% endif %}" role="status" data-testid="meter-status">{{ status }}</p>
     </header>
     <noscript>
       <p class="meter-page__noscript">This page assembles its readings in the browser. Enable JavaScript to see the meter.</p>
     </noscript>
+    <section class="meter-now" aria-labelledby="now-title">
+      <h2 id="now-title" class="meter-now__title">Now</h2>
+      <div class="meter-now__grid" data-testid="now-kpis">
+        <article class="meter-now__tile" aria-labelledby="now-watts-label">
+          <h3 id="now-watts-label">Watts</h3>
+          <p class="meter-now__value"><span id="watts" data-testid="now-watts">{{ watts_text }}</span><span class="meter-now__unit"> W</span></p>
+        </article>
+      </div>
+    </section>
     <main class="meter-page__dashboard" data-energy-dashboard='{{ energy_widget_config | tojson }}'>
       <section class="energy-widget" data-energy-widget="tiles"></section>
       <section class="energy-widget" data-energy-widget="graph"></section>
@@ -27,6 +40,7 @@
     </main>
   </div>
   <script src="{{ chart_js_url }}"></script>
+  <script src="{{ url_for('static', filename='psu-status.js') }}"></script>
   <script type="module" src="{{ energy_page_js_url }}"></script>
 </body>
 </html>

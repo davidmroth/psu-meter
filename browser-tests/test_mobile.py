@@ -35,6 +35,17 @@ def _seed(readings, now) -> None:
 
 
 class TestPsuMeterOnAPhone:
+    def test_the_page_shows_generic_title_and_detected_device_subheader(
+        self, phone_pages, live_meter, readings, now
+    ):
+        _seed(readings, now)
+        page = _open(phone_pages(), live_meter.base_url)
+
+        expect(page.locator("h1.meter-page__title")).to_have_text("PSU Monitor")
+        expect(page.get_by_test_id("device-subheader")).to_have_text(
+            "Detected device: CORSAIR HX1200i Power Supply"
+        )
+
     def test_the_page_uses_the_phones_own_width(self, phone_pages, live_meter, readings, now):
         _seed(readings, now)
         page = _open(phone_pages(), live_meter.base_url)

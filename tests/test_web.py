@@ -3,12 +3,12 @@ from collections import deque
 import pytest
 
 from energy_cost.domain import WattReading
-from psu_meter.domain import PowerReading
+from psu_meter.domain import DeviceIdentity, PowerReading
 from psu_meter.energy import build_energy_service
 from psu_meter.exceptions import PsuReadError
 from psu_meter.pmbus import ParseMode
 from psu_meter.poller import ReadingPoller
-from psu_meter.web import create_app
+from psu_meter.web import APPLICATION_TITLE, create_app
 
 IN_MEMORY_ENERGY_ENV = {"ENERGY_DB_PATH": ":memory:", "ENERGY_RATE_PER_KWH": "0.15"}
 HOUR_FROM = "2026-10-13T00:00:00Z"
@@ -33,11 +33,11 @@ def energy(clock):
 
 @pytest.fixture
 def make_client(clock, energy):
-    def build(outcomes):
+    def build(outcomes, identify_device=None):
         meter = ReadingPoller(StubReader(outcomes), clock, deque(maxlen=60), 5.0, lambda _s: None)
         for _ in outcomes:
             meter.tick()
-        return create_app(meter, ParseMode.BE_FIRST, energy).test_client()
+        return create_app(meter, ParseMode.BE_FIRST, energy, identify_device=identify_device).test_client()
 
     return build
 
@@ -147,3 +147,31 @@ def test_first_time_price_comes_from_the_environment(make_client):
     body = make_client([]).get("/settings/rates").get_json()
 
     assert body["current"]["price_per_kwh"] == 0.15
+
+
+def test_home_page_uses_generic_title_and_detected_device_subheader(make_client):
+    detected = DeviceIdentity(manufacturer="CORSAIR", model="HX1200i Power Supply", vendor_id=0x1B1C, product_id=0x1C27)
+
+    page = make_client([], identify_device=lambda: detected).get("/").get_data(as_text=True)
+
+    assert APPLICATION_TITLE == "PSU Monitor"
+    assert f'<h1 class="meter-page__title">{APPLICATION_TITLE}</h1>' in page
+    assert "Detected device: <strong data-testid=\"device-name\">CORSAIR HX1200i Power Supply</strong>" in page
+
+
+def test_home_page_falls_back_to_source_description_then_not_detected(make_client, clock):
+    from_source = make_client([PowerReading(clock.now, 240, "liquidctl:Corsair HX1200i")]).get("/").get_data(as_text=True)
+    missing = make_client([], identify_device=lambda: None).get("/").get_data(as_text=True)
+
+    assert 'data-testid="device-name">Corsair HX1200i</strong>' in from_source
+    assert 'data-testid="device-name">Not detected</strong>' in missing
+
+
+def test_device_identity_deduplicates_manufacturer_prefix_and_falls_back_to_usb_ids():
+    deduped = DeviceIdentity(manufacturer="Corsair", model="Corsair HX1200i")
+    ids_only = DeviceIdentity(vendor_id=0x1B1C, product_id=0x1C27)
+    empty = DeviceIdentity()
+
+    assert deduped.display_name() == "Corsair HX1200i"
+    assert ids_only.display_name() == "USB PSU (1b1c:1c27)"
+    assert empty.display_name() == "Not detected"

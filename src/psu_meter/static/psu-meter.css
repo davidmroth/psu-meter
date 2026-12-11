@@ -103,9 +103,14 @@ body {
 .meter-page__head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 2px 20px;
+  gap: 6px 20px;
+}
+
+.meter-page__identity {
+  display: grid;
+  gap: 4px;
 }
 
 .meter-page__title {
@@ -116,10 +121,78 @@ body {
   line-height: 1.2;
 }
 
+.meter-page__device {
+  margin: 0;
+  color: var(--page-muted);
+  font-size: 0.9375rem;
+}
+
+.meter-page__device strong {
+  color: var(--page-fg);
+  font-weight: 600;
+}
+
 .meter-page__subtitle {
   margin: 0;
   color: var(--page-muted);
   font-size: 0.9375rem;
+}
+
+.status-badge {
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+  background: var(--energy-status-earlier-bg, #e2e8f0);
+  color: var(--energy-status-earlier-text, #334155);
+  align-self: center;
+}
+
+.status-badge.status-online {
+  background: var(--energy-success-bg, #dcfce7);
+  color: var(--energy-success-text, #166534);
+}
+
+.meter-now__title {
+  margin: 0 0 12px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.meter-now__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.meter-now__tile {
+  padding: 14px 16px;
+  border: 1px solid var(--energy-border, #cbd5e1);
+  border-radius: var(--energy-radius-md, 12px);
+  background: var(--energy-surface, #fff);
+}
+
+.meter-now__tile h3 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--energy-text-secondary, #475569);
+}
+
+.meter-now__value {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.meter-now__unit {
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--page-muted);
 }
 
 .meter-page__noscript {
@@ -169,5 +242,13 @@ a {
   .meter-page__subtitle {
     /* One line, so the graph starts higher. */
     font-size: 0.875rem;
+  }
+
+  .meter-now__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .meter-now__value {
+    font-size: 1.7rem;
   }
 }

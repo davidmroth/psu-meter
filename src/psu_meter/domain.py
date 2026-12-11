@@ -2,8 +2,71 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from typing import Mapping
 
 from psu_meter.exceptions import InvalidEfficiencyError
+
+NO_DEVICE_LABEL = "Not detected"
+
+
+@dataclass(frozen=True)
+class DeviceIdentity:
+    """Detected hardware identity for a PSU, separated from generic UI labels."""
+
+    manufacturer: str | None = None
+    model: str | None = None
+    vendor_id: int | None = None
+    product_id: int | None = None
+
+    def display_name(self) -> str:
+        manufacturer = _clean_text(self.manufacturer)
+        model = _clean_text(self.model)
+        if manufacturer and model:
+            if model.casefold().startswith(manufacturer.casefold()):
+                return model
+            return f"{manufacturer} {model}"
+        if model:
+            return model
+        if manufacturer:
+            return manufacturer
+        if self.vendor_id is not None and self.product_id is not None:
+            return f"USB PSU ({self.vendor_id:04x}:{self.product_id:04x})"
+        return NO_DEVICE_LABEL
+
+    @classmethod
+    def from_hid_info(cls, info: Mapping[str, object]) -> "DeviceIdentity":
+        manufacturer = _clean_text(info.get("manufacturer_string"))
+        model = _clean_text(info.get("product_string"))
+        vendor_id = _optional_int(info.get("vendor_id"))
+        product_id = _optional_int(info.get("product_id"))
+        return cls(
+            manufacturer=manufacturer,
+            model=model,
+            vendor_id=vendor_id,
+            product_id=product_id,
+        )
+
+    @classmethod
+    def from_source_label(cls, source: str | None) -> "DeviceIdentity | None":
+        cleaned = _clean_text(source)
+        if not cleaned or ":" not in cleaned:
+            return None
+        _driver, detail = cleaned.split(":", 1)
+        model = _clean_text(detail)
+        if not model:
+            return None
+        return cls(model=model)
+
+
+def _clean_text(value: object) -> str | None:
+    if not isinstance(value, str):
+        return None
+    stripped = " ".join(value.split())
+    return stripped or None
+
+
+def _optional_int(value: object) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
 @dataclass(frozen=True)

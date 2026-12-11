@@ -10,6 +10,7 @@ from playwright.sync_api import Browser, Page
 from energy_cost_browser_testing import MeterUnderTest
 from energy_cost_browser_testing.display import PAGE_LOCALE
 from energy_cost_browser_testing.plugin import DEFAULT_TIME_ZONE
+from psu_meter.domain import DeviceIdentity
 from psu_meter.energy import build_energy_service
 from psu_meter.pmbus import ParseMode
 from psu_meter.poller import ReadingPoller
@@ -20,6 +21,7 @@ pytest_plugins = ["energy_cost_browser_testing.plugin"]
 POLL_INTERVAL_SECONDS = 5.0
 # An iPhone 12 in portrait: 390 CSS px wide, 844 tall.
 PHONE_VIEWPORT = {"width": 390, "height": 844}
+TEST_DEVICE = DeviceIdentity(manufacturer="CORSAIR", model="HX1200i Power Supply", vendor_id=0x1B1C, product_id=0x1C27)
 
 
 class NoHardwareReader:
@@ -29,7 +31,7 @@ class NoHardwareReader:
 
 def _build_app(energy):
     poller = ReadingPoller(NoHardwareReader(), time.time, deque(maxlen=60), POLL_INTERVAL_SECONDS, lambda _s: None)
-    return create_app(poller, ParseMode.BE_FIRST, energy)
+    return create_app(poller, ParseMode.BE_FIRST, energy, identify_device=lambda: TEST_DEVICE)
 
 
 @pytest.fixture
