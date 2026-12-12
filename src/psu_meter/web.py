@@ -47,6 +47,7 @@ def create_app(
             status=status,
             status_online=status == STATUS_ONLINE,
             watts_text=format_watts(latest),
+            has_watts=latest is not None and latest.watts is not None,
         )
 
     @app.get("/data")
@@ -78,10 +79,10 @@ def resolve_device_name(
 
 
 def format_watts(latest: Sample | None) -> str:
-    """Plain watt figure for the Now tile, or a placeholder when there is no reading."""
+    """Plain watt figure for the Now tile, or 'no reading' when unavailable."""
     if latest is None or latest.watts is None:
-        return "--"
-    return str(latest.watts)
+        return "no reading"
+    return f"{round(latest.watts):,}"
 
 
 def connection_status(latest: Sample | None) -> str:

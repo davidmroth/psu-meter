@@ -1,8 +1,9 @@
 (() => {
     const REFRESH_MS = 5000;
     const badge = document.getElementById("status");
-
     const watts = document.getElementById("watts");
+    const unit = document.querySelector(".meter-now__unit");
+    const wattsFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
 
     function paint(data) {
         const online = Boolean(data && data.status === "Online");
@@ -12,7 +13,9 @@
         }
         if (watts) {
             const value = data ? data.current : null;
-            watts.textContent = value === null || value === undefined ? "--" : String(value);
+            const valid = typeof value === "number" && Number.isFinite(value);
+            watts.textContent = valid ? wattsFormat.format(value) : "no reading";
+            if (unit) unit.hidden = !valid;
         }
     }
 

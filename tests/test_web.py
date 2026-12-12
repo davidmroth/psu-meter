@@ -53,6 +53,7 @@ def test_data_is_empty_before_the_first_poll(make_client):
         "last_raw": None,
         "last_source": None,
         "parse_mode": "be-first",
+        "status": "Unavailable",
     }
 
 
@@ -165,6 +166,12 @@ def test_home_page_falls_back_to_source_description_then_not_detected(make_clien
 
     assert 'data-testid="device-name">Corsair HX1200i</strong>' in from_source
     assert 'data-testid="device-name">Not detected</strong>' in missing
+
+
+def test_home_page_renders_no_reading_without_unit_when_poller_is_empty(make_client):
+    page = make_client([]).get("/").get_data(as_text=True)
+
+    assert 'data-testid="now-watts">no reading</span><span class="meter-now__unit" hidden> W</span>' in page
 
 
 def test_device_identity_deduplicates_manufacturer_prefix_and_falls_back_to_usb_ids():

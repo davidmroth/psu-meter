@@ -29,7 +29,7 @@
       <div class="meter-now__grid" data-testid="now-kpis">
         <article class="meter-now__tile" aria-labelledby="now-watts-label">
           <h3 id="now-watts-label">Watts</h3>
-          <p class="meter-now__value"><span id="watts" data-testid="now-watts">{{ watts_text }}</span><span class="meter-now__unit"> W</span></p>
+          <p class="meter-now__value"><span id="watts" data-testid="now-watts">{{ watts_text }}</span><span class="meter-now__unit"{% if not has_watts %} hidden{% endif %}> W</span></p>
         </article>
       </div>
     </section>

@@ -90,20 +90,61 @@ class TestPsuMeterOnAPhone:
         _seed(readings, now)
         page = _open(phone_pages(), live_meter.base_url)
 
-        current = page.get_by_test_id("stat-current")
-        expect(current).to_have_text(re.compile(r"^\s*\d[\d,.]*\s*W\s*$"))
-        box = page.locator("[data-stat='current']").bounding_box()
-        assert box["y"] + box["height"] <= PHONE_HEIGHT, "the watts figure sits below the first screen"
+        hero = page.locator(".meter-now__tile")
+        expect(hero).to_be_visible()
+        box = hero.bounding_box()
+        assert box["y"] + box["height"] <= PHONE_HEIGHT, "the hero watts figure sits below the first screen"
+        # One 'Now' hero on a phone: the Live power card drops its duplicate Now bar.
+        expect(page.get_by_test_id("stat-current")).to_be_hidden()
 
-    def test_everything_a_phone_aims_at_is_big_enough_to_tap(
+    def test_window_pills_form_a_single_scrollable_44px_strip(
+        self, phone_pages, live_meter, readings, now
+    ):
+        _seed(readings, now)
+        page = _open(phone_pages(), live_meter.base_url)
+
+        pills = page.eval_on_selector_all(
+            ".power-graph-pill",
+            "els => els.map(el => ({ y: el.getBoundingClientRect().y, h: el.getBoundingClientRect().height }))",
+        )
+        assert len(pills) == 6
+        assert all(abs(p["h"] - MIN_TAP_PX) <= 1.0 for p in pills), f"tab heights not 44px: {pills}"
+        assert max(p["y"] for p in pills) - min(p["y"] for p in pills) <= 1.0, f"tabs wrapped: {pills}"
+
+    def test_energy_tiles_have_equal_height_on_a_phone(
         self, phone_pages, live_meter, readings, now
     ):
         _seed(readings, now)
         page = _open(phone_pages(), live_meter.base_url)
 
         heights = page.eval_on_selector_all(
-            ".power-graph-pill, .price-start-pill, .price-save-btn, .price-field input,"
-            " .energy-widget select",
+            ".energy-tile",
+            "els => els.map(el => el.getBoundingClientRect().height)",
+        )
+        assert len(heights) == 6
+        assert max(heights) - min(heights) <= 2.0, f"ragged energy tile heights: {heights}"
+
+    def test_every_visible_stat_carries_a_unit(
+        self, phone_pages, live_meter, readings, now
+    ):
+        _seed(readings, now)
+        page = _open(phone_pages(), live_meter.base_url)
+
+        expect(page.get_by_test_id("stat-avg")).to_have_text(re.compile(r"^\s*\d[\d,.]*\s*W\s*$"))
+        expect(page.get_by_test_id("stat-max")).to_have_text(re.compile(r"^\s*\d[\d,.]*\s*W\s*$"))
+        expect(page.get_by_test_id("stat-kwh")).to_have_text(re.compile(r"^\s*\d[\d,.]*\s*kWh\s*$"))
+        expect(page.get_by_test_id("stat-cost")).to_have_text(re.compile(r"^\s*\$\d"))
+
+    def test_everything_a_phone_aims_at_is_big_enough_to_tap(
+        self, phone_pages, live_meter, readings, now
+    ):
+        _seed(readings, now)
+        page = _open(phone_pages(), live_meter.base_url)
+        page.get_by_test_id("price-settings-toggle").click()
+
+        heights = page.eval_on_selector_all(
+            ".power-graph-pill, .power-graph-more-btn, .price-toggle-btn,"
+            " .price-start-pill, .price-save-btn, .price-field input, .energy-widget select",
             "elements => elements.map((element) => element.getBoundingClientRect().height)",
         )
         assert heights, "the price form disappeared from the page"
