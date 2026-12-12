@@ -47,8 +47,11 @@ def test_pmbus_source_reports_an_unplugged_device_as_a_read_failure():
     def unplugged():
         raise OSError("open failed")
 
-    with pytest.raises(PsuReadError, match="hid-pmbus: HID device error: open failed"):
+    with pytest.raises(PsuReadError, match="hid-pmbus: HID device error: open failed") as caught:
         HidPmbusSource(unplugged).read()
+
+    # Marks it unreachable so the poller can tell this apart from a reply it failed to decode.
+    assert caught.value.device_unavailable is True
 
 
 def test_legacy_source_waits_for_the_device_then_parses_the_reply():

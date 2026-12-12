@@ -34,12 +34,32 @@ docker build --build-context energy-cost=../energy-cost -t psu-meter .
 
 Energy history is saved to `./data/energy.sqlite3`, so it survives restarts and rebuilds. The container clock is UTC; the web page shows times in the viewer's own time zone.
 
+### USB access
+
+The container needs two things, because the three ways of reading the PSU use different device files:
+
+| Source | Opens | Needs |
+|---|---|---|
+| `hid-pmbus`, `hid-fallback` | `/dev/bus/usb/...` via hidapi's libusb backend | `devices: /dev/bus/usb` |
+| `liquidctl` | `/dev/hidraw0` via pyhidraw | the entrypoint's `mknod` + `device_cgroup_rules: c 241:* rwm` |
+
+`scripts/docker-entrypoint.sh` mirrors the host's `/dev/hidrawN` nodes into the container at startup, so
+a PSU that re-enumerates as `hidraw1` still has a node, and the service still starts while the PSU is
+powered off. Compose cannot bind-mount a host device conditionally (`bind.required` is not in its
+schema), which is why the node is created here instead.
+
+If the PC powers on and the PSU appears *after* the container starts, the running process can keep
+reporting `HID device error: open failed` even though the device is present and a new process opens it
+immediately. `PSU_METER_STUCK_LIMIT` catches that and exits, and `restart: unless-stopped` brings the
+service back with a clean USB context.
+
 ## Settings
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `PSU_PARSE_MODE` | `be-first` | Legacy HID parsing: `be-first`, `le-first` or `max` |
 | `PSU_METER_INTERVAL_SEC` | `5` | Seconds between reads |
+| `PSU_METER_STUCK_LIMIT` | `12` | Polls in a row where no source can reach the PSU before the process exits so Docker restarts it with a fresh USB context. `0` disables it. |
 | `PSU_METER_HISTORY` | `60` | Samples kept for `/data` |
 | `PSU_METER_PORT` | `5000` | Web port |
 | `PSU_VENDOR_ID` / `PSU_PRODUCT_ID` | `0x1B1C` / `0x1C27` | USB ids of the PSU |

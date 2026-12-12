@@ -17,8 +17,11 @@ COPY --from=energy-cost pyproject.toml /opt/energy-cost/pyproject.toml
 COPY --from=energy-cost src /opt/energy-cost/src
 COPY pyproject.toml /app/pyproject.toml
 COPY src /app/src
+COPY scripts/docker-entrypoint.sh /entrypoint.sh
 RUN pip install --no-cache-dir /opt/energy-cost ".[device]"
 
 VOLUME ["/data"]
 EXPOSE 5000
+# The entrypoint mirrors /dev/hidrawN nodes for liquidctl, then hands over to the command.
+ENTRYPOINT ["/entrypoint.sh"]
 CMD ["python", "-m", "psu_meter.main"]

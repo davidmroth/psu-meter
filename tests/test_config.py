@@ -27,6 +27,18 @@ def test_usb_ids_accept_hex():
     assert config.product_id == 0x1C28
 
 
+def test_stuck_limit_defaults_to_about_a_minute_of_unreachable_polls():
+    assert PsuMeterConfig.from_env({}).stuck_limit == 12
+
+
+def test_stuck_limit_reads_psu_meter_stuck_limit():
+    assert PsuMeterConfig.from_env({"PSU_METER_STUCK_LIMIT": "30"}).stuck_limit == 30
+
+
+def test_stuck_limit_of_zero_disables_restarting_the_process():
+    assert PsuMeterConfig.from_env({"PSU_METER_STUCK_LIMIT": "0"}).stuck_limit == 0
+
+
 @pytest.mark.parametrize(
     ("name", "value", "message"),
     [

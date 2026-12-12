@@ -63,6 +63,7 @@ class PsuMeterConfig:
     log_level: str
     log_dir: str
     efficiency: PsuEfficiency
+    stuck_limit: int
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str]) -> "PsuMeterConfig":
@@ -76,4 +77,6 @@ class PsuMeterConfig:
             log_level=_text(environ, "LOG_LEVEL", "INFO").upper(),
             log_dir=_text(environ, "PSU_METER_LOG_DIR", "/app/logs"),
             efficiency=_efficiency(environ, "PSU_EFFICIENCY"),
+            # 12 polls at the default 5s interval is about a minute of an unreachable PSU.
+            stuck_limit=_integer(environ, "PSU_METER_STUCK_LIMIT", 12, 0),
         )

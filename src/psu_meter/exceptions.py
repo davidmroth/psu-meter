@@ -16,11 +16,20 @@ class InvalidEfficiencyError(InvalidConfigurationError):
 class PsuReadError(PsuError):
     """One way of reading the PSU did not produce a power value."""
 
-    def __init__(self, source: str, reason: str, raw_report: tuple[int, ...] | None = None) -> None:
+    def __init__(
+        self,
+        source: str,
+        reason: str,
+        raw_report: tuple[int, ...] | None = None,
+        device_unavailable: bool = False,
+    ) -> None:
         super().__init__(f"{source}: {reason}")
         self.source = source
         self.reason = reason
         self.raw_report = raw_report
+        # True when the device itself could not be reached (unplugged, re-enumerated, denied).
+        # A bad decode is a software problem; this one is not, and only a fresh USB context fixes it.
+        self.device_unavailable = device_unavailable
 
 
 class AllSourcesFailedError(PsuReadError):
@@ -31,3 +40,5 @@ class AllSourcesFailedError(PsuReadError):
         raw_report = next((f.raw_report for f in reversed(failures) if f.raw_report is not None), None)
         super().__init__("psu", reasons, raw_report)
         self.failures = tuple(failures)
+        # Only a poll where no source could touch the device is worth restarting the process for.
+        self.device_unavailable = bool(failures) and all(failure.device_unavailable for failure in failures)

@@ -138,7 +138,9 @@ def _hid_session(source: str, open_port: PortOpener) -> Iterator[HidPort]:
         with opened_port(open_port) as port:
             yield port
     except (OSError, ValueError) as exc:
-        raise PsuReadError(source, f"HID device error: {exc}") from exc
+        # hidapi reports "open failed" for missing, busy and re-enumerated devices alike. None of
+        # those are fixed by decoding harder, so flag it as unreachable rather than a bad read.
+        raise PsuReadError(source, f"HID device error: {exc}", device_unavailable=True) from exc
 
 
 def _call_with_direct_access(method: Callable[..., Any]) -> Any:

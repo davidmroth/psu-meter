@@ -56,3 +56,27 @@ def test_it_turns_an_unexpected_library_error_into_a_read_failure(clock):
 
     with pytest.raises(AllSourcesFailedError, match="a: OSError: open failed"):
         PsuReader(sources, clock).read()
+
+
+def test_a_poll_where_no_source_reached_the_device_is_marked_unreachable(clock):
+    sources = [
+        ScriptedSource("a", PsuReadError("a", "HID device error: open failed", device_unavailable=True)),
+        ScriptedSource("b", PsuReadError("b", "HID device error: open failed", device_unavailable=True)),
+    ]
+
+    with pytest.raises(AllSourcesFailedError) as caught:
+        PsuReader(sources, clock).read()
+
+    assert caught.value.device_unavailable is True
+
+
+def test_one_source_that_only_failed_to_decode_vetoes_restarting(clock):
+    sources = [
+        ScriptedSource("a", PsuReadError("a", "HID device error: open failed", device_unavailable=True)),
+        ScriptedSource("b", PsuReadError("b", "no plausible watt value in report")),
+    ]
+
+    with pytest.raises(AllSourcesFailedError) as caught:
+        PsuReader(sources, clock).read()
+
+    assert caught.value.device_unavailable is False

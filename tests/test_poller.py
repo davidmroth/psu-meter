@@ -16,7 +16,7 @@ class StubReader:
         return outcome
 
 
-def poller(outcomes, clock, size=60, sleeps=None, listeners=()):
+def poller(outcomes, clock, size=60, sleeps=None, listeners=(), on_stuck=None, stuck_limit=0):
     return ReadingPoller(
         StubReader(outcomes),
         clock,
@@ -24,6 +24,8 @@ def poller(outcomes, clock, size=60, sleeps=None, listeners=()):
         5.0,
         (sleeps if sleeps is not None else []).append,
         listeners,
+        on_stuck=on_stuck,
+        stuck_limit=stuck_limit,
     )
 
 
@@ -80,3 +82,48 @@ def test_run_forever_polls_then_waits_the_interval(clock):
 
     assert len(meter.samples()) == 2
     assert sleeps == [5.0, 5.0]
+
+
+def unreachable(reason="HID device error: open failed"):
+    return PsuReadError("psu", reason, device_unavailable=True)
+
+
+def test_it_counts_polls_where_the_device_cannot_be_reached(clock):
+    meter = poller([unreachable(), unreachable(), PowerReading(clock.now, 100, "x")], clock)
+
+    meter.tick()
+    meter.tick()
+    assert meter.consecutive_unavailable == 2
+
+    meter.tick()
+    assert meter.consecutive_unavailable == 0
+
+
+def test_a_bad_decode_does_not_count_as_the_device_being_unreachable(clock):
+    meter = poller([unreachable(), PsuReadError("psu", "response was not a usable READ_POUT reply")], clock)
+
+    meter.tick()
+    meter.tick()
+
+    assert meter.consecutive_unavailable == 0
+
+
+def test_it_asks_the_process_to_restart_once_the_unreachable_streak_passes_the_limit(clock):
+    calls = []
+    meter = poller([unreachable()] * 4, clock, on_stuck=lambda: calls.append(1), stuck_limit=3)
+
+    for _ in range(4):
+        meter.tick()
+
+    assert len(calls) == 1
+
+
+def test_it_does_not_restart_when_no_limit_is_configured(clock):
+    calls = []
+    meter = poller([unreachable()] * 4, clock, on_stuck=lambda: calls.append(1), stuck_limit=0)
+
+    for _ in range(4):
+        meter.tick()
+
+    assert calls == []
+    assert meter.consecutive_unavailable == 4

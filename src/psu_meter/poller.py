@@ -47,6 +47,8 @@ class ReadingPoller:
         interval_sec: float,
         sleeper: Sleeper,
         listeners: Sequence[SampleListener] = (),
+        on_stuck: Callable[[], None] | None = None,
+        stuck_limit: int = 0,
     ) -> None:
         self._reader = reader
         self._clock = clock
@@ -54,17 +56,40 @@ class ReadingPoller:
         self._interval_sec = interval_sec
         self._sleeper = sleeper
         self._listeners = tuple(listeners)
+        self._on_stuck = on_stuck
+        self._stuck_limit = max(0, stuck_limit)
+        self._consecutive_unavailable = 0
+        self._stuck_announced = False
+
+    @property
+    def consecutive_unavailable(self) -> int:
+        """Polls in a row where no source could reach the device at all."""
+        return self._consecutive_unavailable
 
     def tick(self) -> Sample:
         try:
             reading = self._reader.read()
             sample = Sample(reading.observed_at, reading, None, reading.raw_report)
+            self._consecutive_unavailable = 0
+            self._stuck_announced = False
         except PsuReadError as exc:
             sample = Sample(self._clock(), None, str(exc), exc.raw_report)
+            self._note_unavailable(exc)
         self._history.append(sample)
         for listener in self._listeners:
             listener(sample)
         return sample
+
+    def _note_unavailable(self, exc: PsuReadError) -> None:
+        """Count unreachable polls, then ask the process to restart once with a fresh USB context."""
+        if not exc.device_unavailable:
+            self._consecutive_unavailable = 0
+            return
+        self._consecutive_unavailable += 1
+        if self._stuck_limit and self._consecutive_unavailable >= self._stuck_limit and not self._stuck_announced:
+            self._stuck_announced = True
+            if self._on_stuck is not None:
+                self._on_stuck()
 
     def run_forever(self, should_continue: Callable[[], bool] | None = None) -> None:
         while should_continue() if should_continue else True:

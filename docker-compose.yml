@@ -28,6 +28,10 @@ services:
     # --privileged or bind specific /dev entries instead.
     devices:
       - "/dev/bus/usb:/dev/bus/usb"
+    # 241 is the hidraw major. The entrypoint mirrors the host's /dev/hidrawN nodes into the container,
+    # and this rule is what permits liquidctl to open them, for any index rather than a fixed minor.
+    device_cgroup_rules:
+      - "c 241:* rwm"
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:5000/data || exit 1"]
